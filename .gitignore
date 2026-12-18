@@ -1,0 +1,38 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Local session data and downloaded media
+data/
+*.session
+
+# Locally installed native dependencies
+.deps/
+
+# Go build outputs
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/musi
+/bin/
+/build/
+/dist/
+go.work
+go.work.sum
+
+# Coverage and profiling output
+coverage.out
+coverage.html
+*.prof
+*.pprof
+
+# Editor, OS, and log artifacts
+.idea/
+.DS_Store
+*.swp
+*.log
