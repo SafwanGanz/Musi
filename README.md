@@ -2,6 +2,15 @@
   <img src="./assets/musi-telegram-music-logo.png" alt="Musi - Listen. Together." width="720">
 </div>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white" alt="Go">
+  <img src="https://img.shields.io/badge/Telegram-Bot-26A5E4?logo=telegram&logoColor=white" alt="Telegram">
+  <img src="https://img.shields.io/badge/FFmpeg-Audio-007808?logo=ffmpeg&logoColor=white" alt="FFmpeg">
+  <img src="https://img.shields.io/badge/Supabase-Postgres-3FCF8E?logo=supabase&logoColor=white" alt="Supabase">
+  <img src="https://img.shields.io/badge/Railway-Hosting-0B0D0E?logo=railway&logoColor=white" alt="Railway">
+  <img src="https://img.shields.io/badge/Heroku-Hosting-430098?logo=heroku&logoColor=white" alt="Heroku">
+</p>
+
 # Musi
 
 Musi is a Go Telegram music bot. A Telegram bot receives playback commands, while a signed-in Telegram user account joins an active group video chat and plays audio there.
@@ -55,6 +64,17 @@ set +a
 
 Keep `.env` and the generated `data/` session files private. Do not commit credentials or MTProto session files.
 
+## Set up Supabase
+
+Musi can connect to a Supabase Postgres database using `SUPABASE_DATABASE_URL`:
+
+1. Create a Supabase project and open its **Connect** dialog.
+2. Copy a Postgres connection string. For a persistent host with IPv6 support, use the direct connection; for an IPv4-only host, use the **Session pooler** connection.
+3. Replace the password placeholder and URL-encode any reserved characters in the password.
+4. Set the complete URI as `SUPABASE_DATABASE_URL` in `.env` or in your hosting provider's secret variables.
+
+On startup, Musi creates the `musi_groups` table if a database URL is configured. The current playback queue is stored in memory; Supabase does not persist the MTProto login session or playback queue.
+
 ## Run locally
 
 Install Go, FFmpeg, `yt-dlp`, and the native build tools for your platform. On Debian or Ubuntu, the system packages include:
@@ -104,6 +124,43 @@ curl http://localhost:8080/healthz
 ```
 
 A healthy response is `ok`.
+
+## Deploy on Railway
+
+Railway can build the root [Dockerfile](./Dockerfile) directly:
+
+1. Push the repository to GitHub, then create a Railway project and deploy the repository.
+2. In the service's **Variables** settings, add the required Telegram variables from the configuration table. Add `SUPABASE_DATABASE_URL` if using Supabase.
+3. Set `HTTP_ADDR` to `:8080` and configure the service's public networking target port as `8080`. Musi listens on this address by default.
+4. Attach a Railway volume mounted at `/data`. The Docker image stores the MTProto session at `/data/musi.session`.
+5. If you enable a public domain, `/healthz` can be used as the health-check path.
+
+The first MTProto login requires a Telegram code read from standard input. The current app does not provide a web-based login flow, so provision the session securely before running it as a non-interactive service. Keep the session file on the persistent `/data` volume; do not commit it or bake it into the image.
+
+See Railway's [Dockerfile deployment guide](https://docs.railway.com/guides/dockerfiles) and [Volumes documentation](https://docs.railway.com/reference/volumes).
+
+## Deploy on Heroku
+
+Heroku can run the Docker image as a **worker** dyno, but the current app is not suitable for reliable Heroku operation without additional session handling:
+
+- The MTProto login asks for a Telegram code through standard input, which is not available during a normal non-interactive dyno startup.
+- Heroku dyno filesystems are ephemeral, so the session file is lost when a dyno restarts or is replaced. Supabase does not store this session.
+- The app listens on its configured `HTTP_ADDR` (default `:8080`), not Heroku's dynamically assigned `PORT`. Use a worker dyno; the health endpoint will not be exposed through Heroku's web router.
+
+If you have separately arranged a valid session and accept the session-persistence limitation, the container deployment commands are:
+
+```sh
+heroku login
+heroku create musi-your-app-name --stack container
+heroku container:login
+heroku container:push worker --app musi-your-app-name
+heroku container:release worker --app musi-your-app-name
+heroku ps:scale worker=1 --app musi-your-app-name
+```
+
+Set the required Telegram credentials and optional `SUPABASE_DATABASE_URL` under the app's **Settings → Config Vars**. Do not put credentials in the Docker image or source repository. For a production deployment, use a host with persistent storage or add a supported secure session bootstrap/persistence mechanism first.
+
+See Heroku's [Container Registry documentation](https://devcenter.heroku.com/articles/container-registry-and-runtime) and [dyno filesystem documentation](https://devcenter.heroku.com/articles/dynos#ephemeral-filesystem).
 
 ## Telegram setup
 
