@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="./assets/musi-telegram-music-logo.png" alt="Musi - Listen. Together." width="720">
+</div>
+
 # Musi
 
 Musi is a Go Telegram music bot. A Telegram bot receives playback commands, while a signed-in Telegram user account joins an active group video chat and plays audio there.
